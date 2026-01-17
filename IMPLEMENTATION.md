@@ -11,7 +11,7 @@ Always:
 
 ---
 
-## Phase 0 – Project Setup (already started)
+## Phase 0 – Project Setup ✅ (completed)
 
 Goal: working Next.js + Tailwind project.
 
@@ -27,7 +27,7 @@ Acceptance:
 
 ---
 
-## Phase 1 – Database Foundation (Supabase)
+## Phase 1 – Database Foundation (Supabase) ✅ (completed)
 
 ### Feature 1.1 – Supabase setup
 
