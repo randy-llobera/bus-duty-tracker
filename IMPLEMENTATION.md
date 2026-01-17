@@ -172,7 +172,7 @@ Acceptance:
 
 ---
 
-## Phase 5 – Stats Page
+## Phase 5 – Stats Page ✅ (completed)
 
 ### Feature 5.1 – Monthly stats
 
