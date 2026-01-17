@@ -126,10 +126,13 @@ export default function SettingsPage() {
           <button
             className="rounded-md border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:border-slate-300 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-50"
             type="submit"
-            disabled={isSubmitting}
+            disabled={isSubmitting || !academicYear.trim() || !file}
           >
             {isSubmitting ? "Importing..." : "Import"}
           </button>
+          {!file && !isSubmitting && (
+            <span className="text-xs text-slate-500">Select a file to import.</span>
+          )}
           {message && <span className="text-sm text-emerald-600">{message}</span>}
           {error && <span className="text-sm text-rose-600">{error}</span>}
         </div>

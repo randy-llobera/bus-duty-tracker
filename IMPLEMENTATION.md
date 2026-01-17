@@ -189,7 +189,7 @@ Acceptance:
 
 ---
 
-## Phase 6 – Polish
+## Phase 6 – Polish ✅ (completed)
 
 Tasks:
 

@@ -123,6 +123,18 @@ export default function StatsPage() {
         </div>
       )}
 
+      {!error && people.length === 0 && (
+        <div className="mt-4 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600">
+          No people found yet. Seed Teacher A/B to see stats.
+        </div>
+      )}
+
+      {!error && people.length > 0 && trips.length === 0 && !isLoading && (
+        <div className="mt-4 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600">
+          No trips recorded for this month yet.
+        </div>
+      )}
+
       <div className="mt-6 overflow-x-auto">
         <table className="w-full min-w-[360px] border-collapse text-sm">
           <thead>
