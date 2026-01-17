@@ -97,7 +97,7 @@ Acceptance:
 
 ---
 
-## Phase 3 – Assignments (CRUD)
+## Phase 3 – Assignments (CRUD) ✅ (completed)
 
 ### Feature 3.1 – Load assignments from DB
 

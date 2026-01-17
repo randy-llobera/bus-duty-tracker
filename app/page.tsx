@@ -1,8 +1,23 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { supabase } from "@/lib/supabase/client";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const PERIODS = ["morning", "afternoon"] as const;
+
+type Person = {
+  id: string;
+  name: string;
+  type: "main" | "substitute";
+};
+
+type Trip = {
+  id: string;
+  date: string;
+  period: (typeof PERIODS)[number];
+  person_id: string | null;
+};
 
 function getMonthLabel(year: number, month: number) {
   return new Date(year, month, 1).toLocaleString("en-US", {
@@ -26,10 +41,31 @@ function buildMonthCells(year: number, month: number) {
   ];
 }
 
+function formatDate(year: number, month: number, day: number) {
+  const mm = String(month + 1).padStart(2, "0");
+  const dd = String(day).padStart(2, "0");
+  return `${year}-${mm}-${dd}`;
+}
+
+function getMonthRange(year: number, month: number) {
+  const lastDay = new Date(year, month + 1, 0).getDate();
+  return {
+    start: formatDate(year, month, 1),
+    end: formatDate(year, month, lastDay),
+  };
+}
+
 export default function Home() {
   const today = new Date();
   const [currentYear, setCurrentYear] = useState(today.getFullYear());
   const [currentMonth, setCurrentMonth] = useState(today.getMonth());
+  const [people, setPeople] = useState<Person[]>([]);
+  const [trips, setTrips] = useState<Trip[]>([]);
+  const [isLoadingTrips, setIsLoadingTrips] = useState(false);
+  const [isLoadingPeople, setIsLoadingPeople] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [savingKey, setSavingKey] = useState<string | null>(null);
+  const [substituteName, setSubstituteName] = useState("");
 
   const monthLabel = useMemo(
     () => getMonthLabel(currentYear, currentMonth),
@@ -39,6 +75,53 @@ export default function Home() {
     () => buildMonthCells(currentYear, currentMonth),
     [currentYear, currentMonth]
   );
+  const tripMap = useMemo(() => {
+    const map = new Map<string, Trip>();
+    trips.forEach((trip) => {
+      map.set(`${trip.date}-${trip.period}`, trip);
+    });
+    return map;
+  }, [trips]);
+
+  useEffect(() => {
+    async function loadPeople() {
+      setIsLoadingPeople(true);
+      const { data, error } = await supabase
+        .from("person")
+        .select("id, name, type")
+        .order("type", { ascending: true })
+        .order("name", { ascending: true });
+      if (error) {
+        setError("Failed to load people.");
+      } else {
+        setPeople(data ?? []);
+      }
+      setIsLoadingPeople(false);
+    }
+
+    loadPeople();
+  }, []);
+
+  useEffect(() => {
+    async function loadTrips() {
+      setIsLoadingTrips(true);
+      setError(null);
+      const { start, end } = getMonthRange(currentYear, currentMonth);
+      const { data, error } = await supabase
+        .from("trip")
+        .select("id, date, period, person_id")
+        .gte("date", start)
+        .lte("date", end);
+      if (error) {
+        setError("Failed to load trips.");
+      } else {
+        setTrips((data ?? []) as Trip[]);
+      }
+      setIsLoadingTrips(false);
+    }
+
+    loadTrips();
+  }, [currentYear, currentMonth]);
 
   function goToPreviousMonth() {
     const prev = new Date(currentYear, currentMonth - 1, 1);
@@ -50,6 +133,61 @@ export default function Home() {
     const next = new Date(currentYear, currentMonth + 1, 1);
     setCurrentYear(next.getFullYear());
     setCurrentMonth(next.getMonth());
+  }
+
+  async function handleAssign(
+    date: string,
+    period: Trip["period"],
+    personId: string
+  ) {
+    setSavingKey(`${date}-${period}`);
+    setError(null);
+    const { data, error } = await supabase
+      .from("trip")
+      .upsert(
+        {
+          date,
+          period,
+          person_id: personId ? personId : null,
+        },
+        { onConflict: "date,period" }
+      )
+      .select("id, date, period, person_id")
+      .single();
+    if (error) {
+      setError("Failed to save assignment.");
+    } else if (data) {
+      setTrips((prev) => {
+        const filtered = prev.filter(
+          (trip) => !(trip.date === date && trip.period === period)
+        );
+        return [...filtered, data as Trip];
+      });
+    }
+    setSavingKey(null);
+  }
+
+  async function handleAddSubstitute(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const name = substituteName.trim();
+    if (!name) {
+      return;
+    }
+    setError(null);
+    const { error } = await supabase
+      .from("person")
+      .insert({ name, type: "substitute" });
+    if (error) {
+      setError("Failed to add substitute.");
+      return;
+    }
+    setSubstituteName("");
+    const { data } = await supabase
+      .from("person")
+      .select("id, name, type")
+      .order("type", { ascending: true })
+      .order("name", { ascending: true });
+    setPeople(data ?? []);
   }
 
   return (
@@ -77,6 +215,40 @@ export default function Home() {
         </div>
       </div>
 
+      <div className="mt-4 flex flex-col gap-3 text-sm text-slate-600 sm:flex-row sm:items-center sm:justify-between">
+        <form
+          className="flex w-full max-w-sm items-center gap-2"
+          onSubmit={handleAddSubstitute}
+        >
+          <input
+            className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm text-slate-800"
+            type="text"
+            placeholder="Add substitute"
+            value={substituteName}
+            onChange={(event) => setSubstituteName(event.target.value)}
+          />
+          <button
+            className="rounded-md border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:border-slate-300 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-50"
+            type="submit"
+            disabled={!substituteName.trim()}
+          >
+            Add
+          </button>
+        </form>
+        <div className="text-xs text-slate-500">
+          {isLoadingPeople ? "Loading people..." : `${people.length} people`}
+        </div>
+      </div>
+
+      {error && (
+        <div className="mt-4 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+          {error}
+        </div>
+      )}
+      {isLoadingTrips && (
+        <div className="mt-4 text-sm text-slate-500">Loading trips...</div>
+      )}
+
       <div className="mt-6 grid grid-cols-7 gap-2 text-xs font-semibold text-slate-500">
         {WEEKDAYS.map((day) => (
           <div key={day} className="text-center">
@@ -94,13 +266,34 @@ export default function Home() {
             {day && (
               <div className="flex h-full flex-col gap-2">
                 <span className="text-sm font-medium">{day}</span>
-                <div className="flex flex-col gap-1 text-[11px] text-slate-500">
-                  <div className="rounded border border-slate-200 bg-white px-2 py-1">
-                    Morning
-                  </div>
-                  <div className="rounded border border-slate-200 bg-white px-2 py-1">
-                    Afternoon
-                  </div>
+                <div className="flex flex-col gap-2 text-[11px] text-slate-500">
+                  {PERIODS.map((period) => {
+                    const date = formatDate(currentYear, currentMonth, day);
+                    const key = `${date}-${period}`;
+                    const trip = tripMap.get(key);
+                    return (
+                      <label key={period} className="flex flex-col gap-1">
+                        <span className="text-[10px] uppercase tracking-wide text-slate-400">
+                          {period}
+                        </span>
+                        <select
+                          className="rounded border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-700"
+                          value={trip?.person_id ?? ""}
+                          onChange={(event) =>
+                            handleAssign(date, period, event.target.value)
+                          }
+                          disabled={savingKey === key}
+                        >
+                          <option value="">Unassigned</option>
+                          {people.map((person) => (
+                            <option key={person.id} value={person.id}>
+                              {person.name}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    );
+                  })}
                 </div>
               </div>
             )}
