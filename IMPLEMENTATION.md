@@ -140,7 +140,7 @@ Acceptance:
 
 ---
 
-## Phase 4 – Closed Days
+## Phase 4 – Closed Days ✅ (completed)
 
 ### Feature 4.1 – Manual closed days support
 

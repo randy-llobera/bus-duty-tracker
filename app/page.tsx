@@ -55,12 +55,30 @@ function getMonthRange(year: number, month: number) {
   };
 }
 
+function isWeekend(year: number, month: number, day: number) {
+  const dayIndex = new Date(year, month, day).getDay();
+  return dayIndex === 0 || dayIndex === 6;
+}
+
+function isSummerBreak(month: number, day: number) {
+  const isJuly = month === 6;
+  const isAugust = month === 7;
+  if (isJuly) {
+    return day >= 1;
+  }
+  if (isAugust) {
+    return day <= 31;
+  }
+  return false;
+}
+
 export default function Home() {
   const today = new Date();
   const [currentYear, setCurrentYear] = useState(today.getFullYear());
   const [currentMonth, setCurrentMonth] = useState(today.getMonth());
   const [people, setPeople] = useState<Person[]>([]);
   const [trips, setTrips] = useState<Trip[]>([]);
+  const [closureDays, setClosureDays] = useState<Set<string>>(new Set());
   const [isLoadingTrips, setIsLoadingTrips] = useState(false);
   const [isLoadingPeople, setIsLoadingPeople] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -121,6 +139,26 @@ export default function Home() {
     }
 
     loadTrips();
+  }, [currentYear, currentMonth]);
+
+  useEffect(() => {
+    async function loadClosures() {
+      setError(null);
+      const { start, end } = getMonthRange(currentYear, currentMonth);
+      const { data, error } = await supabase
+        .from("closure_day")
+        .select("date")
+        .gte("date", start)
+        .lte("date", end);
+      if (error) {
+        setError("Failed to load closed days.");
+        return;
+      }
+      const dates = new Set((data ?? []).map((item) => item.date as string));
+      setClosureDays(dates);
+    }
+
+    loadClosures();
   }, [currentYear, currentMonth]);
 
   function goToPreviousMonth() {
@@ -259,45 +297,60 @@ export default function Home() {
 
       <div className="mt-2 grid grid-cols-7 gap-2">
         {cells.map((day, index) => (
-          <div
-            key={`${day ?? "empty"}-${index}`}
-            className="min-h-24 rounded-lg border border-slate-200 bg-slate-50 p-2 text-sm text-slate-700"
-          >
-            {day && (
-              <div className="flex h-full flex-col gap-2">
-                <span className="text-sm font-medium">{day}</span>
-                <div className="flex flex-col gap-2 text-[11px] text-slate-500">
-                  {PERIODS.map((period) => {
-                    const date = formatDate(currentYear, currentMonth, day);
-                    const key = `${date}-${period}`;
-                    const trip = tripMap.get(key);
-                    return (
-                      <label key={period} className="flex flex-col gap-1">
-                        <span className="text-[10px] uppercase tracking-wide text-slate-400">
-                          {period}
-                        </span>
-                        <select
-                          className="rounded border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-700"
-                          value={trip?.person_id ?? ""}
-                          onChange={(event) =>
-                            handleAssign(date, period, event.target.value)
-                          }
-                          disabled={savingKey === key}
-                        >
-                          <option value="">Unassigned</option>
-                          {people.map((person) => (
-                            <option key={person.id} value={person.id}>
-                              {person.name}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                    );
-                  })}
-                </div>
+          (() => {
+            const date = day
+              ? formatDate(currentYear, currentMonth, day)
+              : "";
+            const isClosed = day
+              ? isWeekend(currentYear, currentMonth, day) ||
+                isSummerBreak(currentMonth, day) ||
+                closureDays.has(date)
+              : false;
+            return (
+              <div
+                key={`${day ?? "empty"}-${index}`}
+                className={`min-h-24 rounded-lg border p-2 text-sm ${
+                  isClosed
+                    ? "border-slate-200 bg-slate-200 text-slate-400"
+                    : "border-slate-200 bg-slate-50 text-slate-700"
+                }`}
+              >
+                {day && (
+                  <>
+                    <span className="text-sm font-medium">{day}</span>
+                    <div className="mt-2 flex flex-col gap-2 text-[11px] text-slate-500">
+                      {PERIODS.map((period) => {
+                        const key = `${date}-${period}`;
+                        const trip = tripMap.get(key);
+                        return (
+                          <label key={period} className="flex flex-col gap-1">
+                            <span className="text-[10px] uppercase tracking-wide text-slate-400">
+                              {period}
+                            </span>
+                            <select
+                              className="rounded border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-700 disabled:bg-slate-100 disabled:text-slate-400"
+                              value={trip?.person_id ?? ""}
+                              onChange={(event) =>
+                                handleAssign(date, period, event.target.value)
+                              }
+                              disabled={savingKey === key || isClosed}
+                            >
+                              <option value="">Unassigned</option>
+                              {people.map((person) => (
+                                <option key={person.id} value={person.id}>
+                                  {person.name}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </>
+                )}
               </div>
-            )}
-          </div>
+            );
+          })()
         ))}
       </div>
     </section>
