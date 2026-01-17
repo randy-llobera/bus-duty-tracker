@@ -64,7 +64,7 @@ Acceptance:
 
 ---
 
-## Phase 2 – Calendar UI (Frontend only)
+## Phase 2 – Calendar UI (Frontend only) ✅ (completed)
 
 ### Feature 2.1 – Month calendar grid
 

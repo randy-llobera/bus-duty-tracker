@@ -89,9 +89,21 @@ export default function Home() {
         {cells.map((day, index) => (
           <div
             key={`${day ?? "empty"}-${index}`}
-            className="h-16 rounded-lg border border-slate-200 bg-slate-50 p-2 text-sm text-slate-700"
+            className="min-h-24 rounded-lg border border-slate-200 bg-slate-50 p-2 text-sm text-slate-700"
           >
-            {day && <span className="text-sm font-medium">{day}</span>}
+            {day && (
+              <div className="flex h-full flex-col gap-2">
+                <span className="text-sm font-medium">{day}</span>
+                <div className="flex flex-col gap-1 text-[11px] text-slate-500">
+                  <div className="rounded border border-slate-200 bg-white px-2 py-1">
+                    Morning
+                  </div>
+                  <div className="rounded border border-slate-200 bg-white px-2 py-1">
+                    Afternoon
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         ))}
       </div>
