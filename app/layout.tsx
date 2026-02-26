@@ -26,11 +26,11 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} min-h-screen bg-slate-50 font-sans text-slate-900 antialiased`}
+        className={`${geistSans.variable} ${geistMono.variable} min-h-screen bg-transparent font-sans text-slate-900 antialiased`}
       >
         <div className="min-h-screen">
           <header className="border-b border-slate-200 bg-white">
-            <div className="mx-auto flex w-full max-w-5xl items-center justify-between px-4 py-4">
+            <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
               <span className="text-lg font-semibold">Bus Duty Tracker</span>
               <nav className="flex gap-4 text-sm font-medium text-slate-700">
                 <Link className="hover:text-slate-900" href="/">
@@ -45,7 +45,7 @@ export default function RootLayout({
               </nav>
             </div>
           </header>
-          <main className="mx-auto w-full max-w-5xl px-4 py-8">
+          <main className="mx-auto w-full max-w-6xl px-4 pb-12 pt-8 sm:px-6">
             {children}
           </main>
         </div>

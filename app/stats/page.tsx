@@ -96,17 +96,22 @@ export default function StatsPage() {
       : null;
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-      <h1 className="text-2xl font-semibold text-slate-900">Stats</h1>
-      <p className="mt-2 text-sm text-slate-600">
+    <section className="rounded-2xl border border-slate-200/70 bg-white/90 p-6 shadow-sm backdrop-blur sm:p-8">
+      <p className="text-xs font-semibold uppercase tracking-[0.25em] text-slate-500">
+        Stats
+      </p>
+      <h1 className="mt-2 text-3xl font-semibold text-slate-900 sm:text-4xl">
+        Monthly breakdown
+      </h1>
+      <p className="mt-3 text-sm text-slate-600">
         Monthly trip counts per person.
       </p>
 
       <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <label className="flex flex-col gap-2 text-sm text-slate-700">
+        <label className="flex flex-col gap-2 text-sm font-medium text-slate-700">
           Month
           <input
-            className="w-full max-w-xs rounded-md border border-slate-200 px-3 py-2 text-sm text-slate-800"
+            className="w-full max-w-xs rounded-full border border-slate-200 bg-white px-4 py-2 text-sm text-slate-800 shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300/70 focus-visible:ring-offset-2 focus-visible:ring-offset-white"
             type="month"
             value={monthValue}
             onChange={(event) => setMonthValue(event.target.value)}
@@ -138,7 +143,7 @@ export default function StatsPage() {
       <div className="mt-6 overflow-x-auto">
         <table className="w-full min-w-[360px] border-collapse text-sm">
           <thead>
-            <tr className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500">
+            <tr className="border-b border-slate-200 text-left text-xs uppercase tracking-[0.2em] text-slate-500">
               <th className="py-2 pr-2">Person</th>
               <th className="py-2 pr-2">Type</th>
               <th className="py-2 text-right">Trips</th>
@@ -147,9 +152,9 @@ export default function StatsPage() {
           <tbody>
             {people.map((person) => (
               <tr key={person.id} className="border-b border-slate-100">
-                <td className="py-2 pr-2 text-slate-700">{person.name}</td>
-                <td className="py-2 pr-2 text-slate-500">{person.type}</td>
-                <td className="py-2 text-right text-slate-700">
+                <td className="py-3 pr-2 text-slate-700">{person.name}</td>
+                <td className="py-3 pr-2 text-slate-500">{person.type}</td>
+                <td className="py-3 text-right text-slate-700">
                   {counts.get(person.id) ?? 0}
                 </td>
               </tr>
