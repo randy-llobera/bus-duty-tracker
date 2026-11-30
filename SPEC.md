@@ -162,7 +162,7 @@ Unique constraint:
 
 - id
 - date
-- academic_year (string, e.g. "2025-2026")
+- academic_year (string, e.g. "2026-2027")
 
 ---
 
