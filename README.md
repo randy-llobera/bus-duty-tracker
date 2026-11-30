@@ -17,12 +17,26 @@ NEXT_PUBLIC_SUPABASE_URL=
 NEXT_PUBLIC_SUPABASE_ANON_KEY=
 ```
 
-### 3) Create database tables and seed data
+### 3) Apply database migrations
 
-Run the SQL in these files inside Supabase:
+Install and authenticate the [Supabase CLI](https://supabase.com/docs/guides/cli), then link the target project:
 
-- `supabase/schema.sql`
-- `supabase/seed.sql`
+```bash
+supabase link --project-ref <project-ref>
+```
+
+Apply the committed migrations to the linked database:
+
+```bash
+supabase db push
+```
+
+For local database development, start Supabase locally and apply migrations there:
+
+```bash
+supabase start
+supabase migration up
+```
 
 ### 4) Run the development server
 

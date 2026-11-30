@@ -1,45 +1,45 @@
-"use client";
+'use client';
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { supabase } from "@/lib/supabase/client";
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { supabase } from '@/lib/supabase/client';
 
-const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const PERIODS = ["morning", "afternoon"] as const;
+const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const PERIODS = ['morning', 'afternoon'] as const;
 const PERSON_STYLES = [
   {
-    base: "border-rose-200 bg-rose-50 text-rose-800 focus-visible:ring-rose-300/70",
-    text: "text-rose-800",
+    base: 'border-rose-200 bg-rose-50 text-rose-800 focus-visible:ring-rose-300/70',
+    text: 'text-rose-800',
   },
   {
-    base: "border-sky-200 bg-sky-50 text-sky-800 focus-visible:ring-sky-300/70",
-    text: "text-sky-800",
+    base: 'border-sky-200 bg-sky-50 text-sky-800 focus-visible:ring-sky-300/70',
+    text: 'text-sky-800',
   },
   {
-    base: "border-amber-200 bg-amber-50 text-amber-800 focus-visible:ring-amber-300/70",
-    text: "text-amber-800",
+    base: 'border-amber-200 bg-amber-50 text-amber-800 focus-visible:ring-amber-300/70',
+    text: 'text-amber-800',
   },
   {
-    base: "border-emerald-200 bg-emerald-50 text-emerald-800 focus-visible:ring-emerald-300/70",
-    text: "text-emerald-800",
+    base: 'border-emerald-200 bg-emerald-50 text-emerald-800 focus-visible:ring-emerald-300/70',
+    text: 'text-emerald-800',
   },
   {
-    base: "border-teal-200 bg-teal-50 text-teal-800 focus-visible:ring-teal-300/70",
-    text: "text-teal-800",
+    base: 'border-teal-200 bg-teal-50 text-teal-800 focus-visible:ring-teal-300/70',
+    text: 'text-teal-800',
   },
   {
-    base: "border-lime-200 bg-lime-50 text-lime-800 focus-visible:ring-lime-300/70",
-    text: "text-lime-800",
+    base: 'border-lime-200 bg-lime-50 text-lime-800 focus-visible:ring-lime-300/70',
+    text: 'text-lime-800',
   },
 ];
 const DEFAULT_STYLE = {
-  base: "border-slate-200 bg-white text-slate-700 focus-visible:ring-slate-300/70",
-  text: "text-slate-700",
+  base: 'border-slate-200 bg-white text-slate-700 focus-visible:ring-slate-300/70',
+  text: 'text-slate-700',
 };
 
 type Person = {
   id: string;
   name: string;
-  type: "main" | "substitute";
+  type: 'main' | 'substitute';
 };
 
 type Trip = {
@@ -50,9 +50,9 @@ type Trip = {
 };
 
 function getMonthLabel(year: number, month: number) {
-  return new Date(year, month, 1).toLocaleString("en-US", {
-    month: "long",
-    year: "numeric",
+  return new Date(year, month, 1).toLocaleString('en-US', {
+    month: 'long',
+    year: 'numeric',
   });
 }
 
@@ -72,8 +72,8 @@ function buildMonthCells(year: number, month: number) {
 }
 
 function formatDate(year: number, month: number, day: number) {
-  const mm = String(month + 1).padStart(2, "0");
-  const dd = String(day).padStart(2, "0");
+  const mm = String(month + 1).padStart(2, '0');
+  const dd = String(day).padStart(2, '0');
   return `${year}-${mm}-${dd}`;
 }
 
@@ -83,6 +83,16 @@ function getMonthRange(year: number, month: number) {
     start: formatDate(year, month, 1),
     end: formatDate(year, month, lastDay),
   };
+}
+
+function getWeekIndexForMonth(year: number, month: number, today: Date) {
+  if (year !== today.getFullYear() || month !== today.getMonth()) {
+    return 0;
+  }
+
+  const firstOfMonth = new Date(year, month, 1);
+  const leadingDays = (firstOfMonth.getDay() + 6) % 7;
+  return Math.floor((leadingDays + today.getDate() - 1) / 7);
 }
 
 function isWeekend(year: number, month: number, day: number) {
@@ -105,7 +115,7 @@ function isSummerBreak(month: number, day: number) {
 function getInitials(name: string) {
   const parts = name.trim().split(/\s+/);
   if (parts.length === 0) {
-    return "";
+    return '';
   }
   if (parts.length === 1) {
     return parts[0].slice(0, 2).toUpperCase();
@@ -117,7 +127,9 @@ export default function Home() {
   const today = useMemo(() => new Date(), []);
   const [currentYear, setCurrentYear] = useState(today.getFullYear());
   const [currentMonth, setCurrentMonth] = useState(today.getMonth());
-  const [currentWeekIndex, setCurrentWeekIndex] = useState(0);
+  const [currentWeekIndex, setCurrentWeekIndex] = useState(() =>
+    getWeekIndexForMonth(today.getFullYear(), today.getMonth(), today),
+  );
   const [people, setPeople] = useState<Person[]>([]);
   const [trips, setTrips] = useState<Trip[]>([]);
   const [closureDays, setClosureDays] = useState<Set<string>>(new Set());
@@ -125,16 +137,16 @@ export default function Home() {
   const [isLoadingPeople, setIsLoadingPeople] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [savingKey, setSavingKey] = useState<string | null>(null);
-  const [substituteName, setSubstituteName] = useState("");
+  const [substituteName, setSubstituteName] = useState('');
   const hasPeople = people.length > 0;
 
   const monthLabel = useMemo(
     () => getMonthLabel(currentYear, currentMonth),
-    [currentYear, currentMonth]
+    [currentYear, currentMonth],
   );
   const cells = useMemo(
     () => buildMonthCells(currentYear, currentMonth),
-    [currentYear, currentMonth]
+    [currentYear, currentMonth],
   );
   const tripMap = useMemo(() => {
     const map = new Map<string, Trip>();
@@ -144,12 +156,9 @@ export default function Home() {
     return map;
   }, [trips]);
   const personStyles = useMemo(() => {
-    const map = new Map<string, typeof PERSON_STYLES[number]>();
+    const map = new Map<string, (typeof PERSON_STYLES)[number]>();
     people.forEach((person, index) => {
-      map.set(
-        person.id,
-        PERSON_STYLES[index % PERSON_STYLES.length]
-      );
+      map.set(person.id, PERSON_STYLES[index % PERSON_STYLES.length]);
     });
     return map;
   }, [people]);
@@ -169,29 +178,15 @@ export default function Home() {
   }, [cells]);
 
   useEffect(() => {
-    let nextIndex = 0;
-    const isCurrentMonth =
-      currentYear === today.getFullYear() &&
-      currentMonth === today.getMonth();
-    if (isCurrentMonth) {
-      const dayIndex = cells.findIndex((value) => value === today.getDate());
-      if (dayIndex >= 0) {
-        nextIndex = Math.floor(dayIndex / 7);
-      }
-    }
-    setCurrentWeekIndex(Math.min(nextIndex, Math.max(weeks.length - 1, 0)));
-  }, [cells, currentMonth, currentYear, today, weeks.length]);
-
-  useEffect(() => {
     async function loadPeople() {
       setIsLoadingPeople(true);
       const { data, error } = await supabase
-        .from("person")
-        .select("id, name, type")
-        .order("type", { ascending: true })
-        .order("name", { ascending: true });
+        .from('person')
+        .select('id, name, type')
+        .order('type', { ascending: true })
+        .order('name', { ascending: true });
       if (error) {
-        setError("Failed to load people.");
+        setError('Failed to load people.');
       } else {
         setPeople(data ?? []);
       }
@@ -207,12 +202,12 @@ export default function Home() {
       setError(null);
       const { start, end } = getMonthRange(currentYear, currentMonth);
       const { data, error } = await supabase
-        .from("trip")
-        .select("id, date, period, person_id")
-        .gte("date", start)
-        .lte("date", end);
+        .from('trip')
+        .select('id, date, period, person_id')
+        .gte('date', start)
+        .lte('date', end);
       if (error) {
-        setError("Failed to load trips.");
+        setError('Failed to load trips.');
       } else {
         setTrips((data ?? []) as Trip[]);
       }
@@ -227,12 +222,12 @@ export default function Home() {
       setError(null);
       const { start, end } = getMonthRange(currentYear, currentMonth);
       const { data, error } = await supabase
-        .from("closure_day")
-        .select("date")
-        .gte("date", start)
-        .lte("date", end);
+        .from('closure_day')
+        .select('date')
+        .gte('date', start)
+        .lte('date', end);
       if (error) {
-        setError("Failed to load closed days.");
+        setError('Failed to load closed days.');
         return;
       }
       const dates = new Set((data ?? []).map((item) => item.date as string));
@@ -246,39 +241,45 @@ export default function Home() {
     const prev = new Date(currentYear, currentMonth - 1, 1);
     setCurrentYear(prev.getFullYear());
     setCurrentMonth(prev.getMonth());
+    setCurrentWeekIndex(
+      getWeekIndexForMonth(prev.getFullYear(), prev.getMonth(), today),
+    );
   }
 
   function goToNextMonth() {
     const next = new Date(currentYear, currentMonth + 1, 1);
     setCurrentYear(next.getFullYear());
     setCurrentMonth(next.getMonth());
+    setCurrentWeekIndex(
+      getWeekIndexForMonth(next.getFullYear(), next.getMonth(), today),
+    );
   }
 
   async function handleAssign(
     date: string,
-    period: Trip["period"],
-    personId: string
+    period: Trip['period'],
+    personId: string,
   ) {
     setSavingKey(`${date}-${period}`);
     setError(null);
     const { data, error } = await supabase
-      .from("trip")
+      .from('trip')
       .upsert(
         {
           date,
           period,
           person_id: personId ? personId : null,
         },
-        { onConflict: "date,period" }
+        { onConflict: 'date,period' },
       )
-      .select("id, date, period, person_id")
+      .select('id, date, period, person_id')
       .single();
     if (error) {
-      setError("Failed to save assignment.");
+      setError('Failed to save assignment.');
     } else if (data) {
       setTrips((prev) => {
         const filtered = prev.filter(
-          (trip) => !(trip.date === date && trip.period === period)
+          (trip) => !(trip.date === date && trip.period === period),
         );
         return [...filtered, data as Trip];
       });
@@ -294,18 +295,18 @@ export default function Home() {
     }
     setError(null);
     const { error } = await supabase
-      .from("person")
-      .insert({ name, type: "substitute" });
+      .from('person')
+      .insert({ name, type: 'substitute' });
     if (error) {
-      setError("Failed to add substitute.");
+      setError('Failed to add substitute.');
       return;
     }
-    setSubstituteName("");
+    setSubstituteName('');
     const { data } = await supabase
-      .from("person")
-      .select("id, name, type")
-      .order("type", { ascending: true })
-      .order("name", { ascending: true });
+      .from('person')
+      .select('id, name, type')
+      .order('type', { ascending: true })
+      .order('name', { ascending: true });
     setPeople(data ?? []);
   }
 
@@ -318,7 +319,7 @@ export default function Home() {
   }
 
   function renderDayCell(day: number | null, index: number, keyPrefix: string) {
-    const date = day ? formatDate(currentYear, currentMonth, day) : "";
+    const date = day ? formatDate(currentYear, currentMonth, day) : '';
     const isClosed = day
       ? isWeekend(currentYear, currentMonth, day) ||
         isSummerBreak(currentMonth, day) ||
@@ -326,58 +327,53 @@ export default function Home() {
       : false;
     return (
       <div
-        key={`${keyPrefix}-${day ?? "empty"}-${index}`}
+        key={`${keyPrefix}-${day ?? 'empty'}-${index}`}
         className={`min-h-[9rem] min-w-0 overflow-hidden rounded-2xl border p-3 text-sm sm:min-h-[10rem] lg:min-h-[11rem] ${
           isClosed
-            ? "border-slate-200/80 bg-slate-100 text-slate-400"
-            : "border-slate-200/70 bg-white text-slate-700 shadow-sm"
+            ? 'border-slate-200/80 bg-slate-100 text-slate-400'
+            : 'border-slate-200/70 bg-white text-slate-700 shadow-sm'
         }`}
       >
         {day && (
           <>
-            <div className="flex items-center justify-between">
+            <div className='flex items-center justify-between'>
               <span
                 className={`text-base font-semibold ${
-                  isClosed ? "text-slate-400" : "text-slate-800"
+                  isClosed ? 'text-slate-400' : 'text-slate-800'
                 }`}
               >
                 {day}
               </span>
             </div>
             {!isClosed && (
-              <div className="mt-3 flex flex-col gap-3 text-[11px] text-slate-500">
+              <div className='mt-3 flex flex-col gap-3 text-[11px] text-slate-500'>
                 {PERIODS.map((period) => {
                   const key = `${date}-${period}`;
                   const trip = tripMap.get(key);
                   const selectedPerson = trip?.person_id
-                    ? peopleById.get(trip.person_id) ?? null
+                    ? (peopleById.get(trip.person_id) ?? null)
                     : null;
                   const style = trip?.person_id
-                    ? personStyles.get(trip.person_id) ?? DEFAULT_STYLE
+                    ? (personStyles.get(trip.person_id) ?? DEFAULT_STYLE)
                     : DEFAULT_STYLE;
                   const initials = selectedPerson
                     ? getInitials(selectedPerson.name)
-                    : "--";
+                    : '--';
                   return (
-                    <label
-                      key={period}
-                      className="flex min-w-0 flex-col gap-1"
-                    >
-                      <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400">
+                    <label key={period} className='flex min-w-0 flex-col gap-1'>
+                      <span className='text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400'>
                         {period}
                       </span>
-                      <div className="relative">
+                      <div className='relative'>
                         <select
                           className={`w-full max-w-full cursor-pointer truncate rounded-full border px-3 py-2 text-xs font-medium shadow-sm transition hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-white disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 disabled:shadow-none sm:text-sm text-transparent sm:text-current ${style.base}`}
-                          value={trip?.person_id ?? ""}
+                          value={trip?.person_id ?? ''}
                           onChange={(event) =>
                             handleAssign(date, period, event.target.value)
                           }
-                          disabled={
-                            savingKey === key || isClosed || !hasPeople
-                          }
+                          disabled={savingKey === key || isClosed || !hasPeople}
                         >
-                          <option value="">Unassigned</option>
+                          <option value=''>Unassigned</option>
                           {people.map((person) => (
                             <option key={person.id} value={person.id}>
                               {person.name}
@@ -402,27 +398,27 @@ export default function Home() {
   }
 
   return (
-    <section className="rounded-2xl border border-slate-200/70 bg-white/90 p-6 shadow-sm backdrop-blur sm:p-8">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <section className='rounded-2xl border border-slate-200/70 bg-white/90 p-6 shadow-sm backdrop-blur sm:p-8'>
+      <div className='flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between'>
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-slate-500">
+          <p className='text-xs font-semibold uppercase tracking-[0.25em] text-slate-500'>
             Calendar
           </p>
-          <h1 className="mt-2 text-3xl font-semibold text-slate-900 sm:text-4xl">
+          <h1 className='mt-2 text-3xl font-semibold text-slate-900 sm:text-4xl'>
             {monthLabel}
           </h1>
         </div>
-        <div className="flex items-center gap-2">
+        <div className='flex items-center gap-2'>
           <button
-            className="rounded-full border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300/70 focus-visible:ring-offset-2 focus-visible:ring-offset-white"
-            type="button"
+            className='rounded-full border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300/70 focus-visible:ring-offset-2 focus-visible:ring-offset-white'
+            type='button'
             onClick={goToPreviousMonth}
           >
             Prev
           </button>
           <button
-            className="rounded-full border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300/70 focus-visible:ring-offset-2 focus-visible:ring-offset-white"
-            type="button"
+            className='rounded-full border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300/70 focus-visible:ring-offset-2 focus-visible:ring-offset-white'
+            type='button'
             onClick={goToNextMonth}
           >
             Next
@@ -430,94 +426,94 @@ export default function Home() {
         </div>
       </div>
 
-      <div className="mt-4 flex flex-col gap-3 text-sm text-slate-600 sm:flex-row sm:items-center sm:justify-between">
+      <div className='mt-4 flex flex-col gap-3 text-sm text-slate-600 sm:flex-row sm:items-center sm:justify-between'>
         <form
-          className="flex w-full max-w-sm items-center gap-2"
+          className='flex w-full max-w-sm items-center gap-2'
           onSubmit={handleAddSubstitute}
         >
           <input
-            className="w-full rounded-full border border-slate-200 bg-white px-4 py-2 text-sm text-slate-800 shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300/70 focus-visible:ring-offset-2 focus-visible:ring-offset-white"
-            type="text"
-            placeholder="Add substitute"
+            className='w-full rounded-full border border-slate-200 bg-white px-4 py-2 text-sm text-slate-800 shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300/70 focus-visible:ring-offset-2 focus-visible:ring-offset-white'
+            type='text'
+            placeholder='Add substitute'
             value={substituteName}
             onChange={(event) => setSubstituteName(event.target.value)}
           />
           <button
-            className="rounded-full border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300/70 focus-visible:ring-offset-2 focus-visible:ring-offset-white disabled:cursor-not-allowed disabled:opacity-50"
-            type="submit"
+            className='rounded-full border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300/70 focus-visible:ring-offset-2 focus-visible:ring-offset-white disabled:cursor-not-allowed disabled:opacity-50'
+            type='submit'
             disabled={!substituteName.trim()}
           >
             Add
           </button>
         </form>
-        <div className="text-xs text-slate-500">
-          {isLoadingPeople ? "Loading people..." : `${people.length} people`}
+        <div className='text-xs text-slate-500'>
+          {isLoadingPeople ? 'Loading people...' : `${people.length} people`}
         </div>
       </div>
       {!hasPeople && !isLoadingPeople && (
-        <div className="mt-4 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600">
+        <div className='mt-4 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600'>
           No people found yet. Add substitutes here or seed the main teachers.
         </div>
       )}
 
       {error && (
-        <div className="mt-4 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+        <div className='mt-4 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700'>
           {error}
         </div>
       )}
       {isLoadingTrips && (
-        <div className="mt-4 text-sm text-slate-500">Loading trips...</div>
+        <div className='mt-4 text-sm text-slate-500'>Loading trips...</div>
       )}
 
-      <div className="mt-6 sm:mt-8 sm:overflow-x-auto">
-        <div className="sm:hidden">
-          <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-[0.25em] text-slate-500">
+      <div className='mt-6 sm:mt-8 sm:overflow-x-auto'>
+        <div className='sm:hidden'>
+          <div className='flex items-center justify-between text-xs font-semibold uppercase tracking-[0.25em] text-slate-500'>
             <span>Week {currentWeekIndex + 1}</span>
             <span>of {weeks.length}</span>
           </div>
-          <div className="mt-3 flex items-center gap-2">
+          <div className='mt-3 flex items-center gap-2'>
             <button
-              className="rounded-full border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300/70 focus-visible:ring-offset-2 focus-visible:ring-offset-white disabled:cursor-not-allowed disabled:opacity-50"
-              type="button"
+              className='rounded-full border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300/70 focus-visible:ring-offset-2 focus-visible:ring-offset-white disabled:cursor-not-allowed disabled:opacity-50'
+              type='button'
               onClick={goToPreviousWeek}
               disabled={currentWeekIndex === 0}
             >
               Prev week
             </button>
             <button
-              className="rounded-full border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300/70 focus-visible:ring-offset-2 focus-visible:ring-offset-white disabled:cursor-not-allowed disabled:opacity-50"
-              type="button"
+              className='rounded-full border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300/70 focus-visible:ring-offset-2 focus-visible:ring-offset-white disabled:cursor-not-allowed disabled:opacity-50'
+              type='button'
               onClick={goToNextWeek}
               disabled={currentWeekIndex >= weeks.length - 1}
             >
               Next week
             </button>
           </div>
-          <div className="mt-4 grid grid-cols-7 gap-3 text-[11px] font-semibold uppercase tracking-[0.25em] text-slate-500">
+          <div className='mt-4 grid grid-cols-7 gap-3 text-[11px] font-semibold uppercase tracking-[0.25em] text-slate-500'>
             {WEEKDAYS.map((day) => (
-              <div key={day} className="text-center">
+              <div key={day} className='text-center'>
                 {day}
               </div>
             ))}
           </div>
-          <div className="mt-4 grid grid-cols-7 gap-3">
+          <div className='mt-4 grid grid-cols-7 gap-3'>
             {(weeks[currentWeekIndex] ?? []).map((day, index) =>
-              renderDayCell(day, index, "week")
+              renderDayCell(day, index, 'week'),
             )}
           </div>
         </div>
 
-        <div className="hidden min-w-[560px] sm:block">
-          <div className="grid grid-cols-7 gap-3 text-[11px] font-semibold uppercase tracking-[0.25em] text-slate-500">
+        <div className='hidden min-w-[560px] sm:block'>
+          <div className='grid grid-cols-7 gap-3 text-[11px] font-semibold uppercase tracking-[0.25em] text-slate-500'>
             {WEEKDAYS.map((day) => (
-              <div key={day} className="text-center">
+              <div key={day} className='text-center'>
                 {day}
               </div>
             ))}
           </div>
 
-          <div className="mt-5 grid grid-cols-7 gap-3 sm:mt-4 sm:gap-4">
-            {cells.map((day, index) => renderDayCell(day, index, "month"))}
+          <div className='mt-5 grid grid-cols-7 gap-3 sm:mt-4 sm:gap-4'>
+            {cells.map((day, index) => renderDayCell(day, index, 'month'))}
           </div>
         </div>
       </div>
