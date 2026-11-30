@@ -42,6 +42,13 @@ const validDate = (s: string) =>
   /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s + 'T00:00:00Z'));
 const d = (s: string) => new Date(s + 'T00:00:00Z');
 const ds = (x: Date) => x.toISOString().slice(0, 10);
+function SelectChevron() {
+  return (
+    <svg aria-hidden='true' className='pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-600' viewBox='0 0 16 16' fill='none' stroke='currentColor' strokeLinecap='round' strokeLinejoin='round' strokeWidth='1.5'>
+      <path d='m4 6 4 4 4-4' />
+    </svg>
+  );
+}
 function yearRange(y: string) {
   const m = /^(\d{4})-(\d{4})$/.exec(y);
   return m && Number(m[2]) === Number(m[1]) + 1
@@ -89,6 +96,8 @@ export default function SettingsPage() {
     [loading, setLoading] = useState(false),
     [saving, setSaving] = useState(false),
     [importing, setImporting] = useState(false);
+  const [substituteName, setSubstituteName] = useState('');
+  const [addingSubstitute, setAddingSubstitute] = useState(false);
   const range = useMemo(() => yearRange(year), [year]);
   const teachers = people.filter((p) => p.type === 'main');
   useEffect(() => {
@@ -361,28 +370,51 @@ export default function SettingsPage() {
     setMessage('Imported ' + rows.length + ' day(s).');
     setImporting(false);
   }
+  async function addSubstitute(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const name = substituteName.trim();
+    if (!name) return;
+    setError('');
+    setMessage('');
+    setAddingSubstitute(true);
+    const { data, error: insertError } = await supabase
+      .from('person')
+      .insert({ name, type: 'substitute' })
+      .select('id,name,type')
+      .single();
+    if (insertError) setError('Failed to add substitute.');
+    else if (data) {
+      setPeople((current) => [...current, data as Person].sort((a, b) => a.name.localeCompare(b.name)));
+      setSubstituteName('');
+      setMessage('Substitute added.');
+    }
+    setAddingSubstitute(false);
+  }
   const select = (
     value: string,
     onChange: (v: string) => void,
     label: string,
   ) => (
-    <select
-      aria-label={label}
-      className='w-full rounded-full border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700'
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-    >
-      <option value=''>Choose teacher</option>
-      {teachers.map((p) => (
-        <option key={p.id} value={p.id}>
-          {p.name}
-        </option>
-      ))}
-    </select>
+    <span className='relative block'>
+      <select
+        aria-label={label}
+        className='min-h-11 w-full appearance-none rounded-xl border border-slate-200 bg-white px-4 pr-11 text-sm text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500'
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      >
+        <option value=''>Choose teacher</option>
+        {teachers.map((p) => (
+          <option key={p.id} value={p.id}>
+            {p.name}
+          </option>
+        ))}
+      </select>
+      <SelectChevron />
+    </span>
   );
   return (
     <div className='flex flex-col gap-6'>
-      <section className='rounded-2xl border border-slate-200/70 bg-white/90 p-6 shadow-sm backdrop-blur sm:p-8'>
+      <section className='rounded-2xl border border-slate-200/70 bg-white/90 p-4 shadow-sm backdrop-blur'>
         <p className='text-xs font-semibold uppercase tracking-[0.25em] text-slate-500'>
           Settings
         </p>
@@ -393,7 +425,7 @@ export default function SettingsPage() {
           Set recurring teachers and confirm to populate both trips on open
           school days.
         </p>
-        <div className='mt-6 grid gap-4 sm:grid-cols-2'>
+        <div className='mt-6 grid gap-4'>
           <label className='text-sm font-medium text-slate-700'>
             Academic year
             <input
@@ -418,32 +450,29 @@ export default function SettingsPage() {
         {loading ? (
           <p className='mt-6 text-sm text-slate-500'>Loading schedule...</p>
         ) : (
-          <div className='mt-6 overflow-x-auto'>
-            <div className='min-w-[720px] overflow-hidden rounded-xl border border-slate-200'>
-              <div className='grid grid-cols-[8rem_10rem_1fr] bg-slate-50 px-4 py-3 text-xs font-semibold uppercase text-slate-500'>
-                <span>Day</span>
-                <span>Pattern</span>
-                <span>Assignment</span>
-              </div>
+          <div className='mt-6 overflow-hidden rounded-xl border border-slate-200'>
               {DAYS.map(({ n, l }) => {
                 const v = drafts.get(n) ?? blank();
                 return (
                   <div
                     key={n}
-                    className='grid grid-cols-[8rem_10rem_1fr] items-start gap-2 border-t border-slate-200 p-4 text-sm'
+                    className='grid gap-2 border-t border-slate-200 p-4 text-sm'
                   >
                     <strong>{l}</strong>
-                    <select
-                      className='rounded-full border border-slate-200 bg-white px-3 py-2'
-                      value={v.mode}
-                      onChange={(e) =>
-                        change(n, { mode: e.target.value as Draft['mode'] })
-                      }
-                    >
-                      <option value='none'>No default</option>
-                      <option value='fixed'>Fixed teacher</option>
-                      <option value='alternating'>Alternate</option>
-                    </select>
+                    <span className='relative block'>
+                      <select
+                        className='min-h-11 w-full appearance-none rounded-xl border border-slate-200 bg-white px-4 pr-11 text-sm text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500'
+                        value={v.mode}
+                        onChange={(e) =>
+                          change(n, { mode: e.target.value as Draft['mode'] })
+                        }
+                      >
+                        <option value='none'>No default</option>
+                        <option value='fixed'>Fixed teacher</option>
+                        <option value='alternating'>Alternate</option>
+                      </select>
+                      <SelectChevron />
+                    </span>
                     <div>
                       {v.mode === 'fixed' &&
                         select(
@@ -452,7 +481,7 @@ export default function SettingsPage() {
                           l + ' teacher',
                         )}
                       {v.mode === 'alternating' && (
-                        <div className='grid grid-cols-4 gap-2'>
+                        <div className='grid gap-2'>
                           {select(
                             v.first,
                             (x) => change(n, { first: x }),
@@ -474,28 +503,30 @@ export default function SettingsPage() {
                               change(n, { anchor: e.target.value })
                             }
                           />
-                          <select
-                            aria-label={l + ' starting teacher'}
-                            className='rounded-full border border-slate-200 bg-white px-3 py-2'
-                            value={v.anchorPerson}
-                            onChange={(e) =>
-                              change(n, { anchorPerson: e.target.value })
-                            }
-                          >
-                            <option value=''>Starts with</option>
-                            {[v.first, v.second].filter(Boolean).map((id) => (
-                              <option key={id} value={id}>
-                                {teachers.find((p) => p.id === id)?.name}
-                              </option>
-                            ))}
-                          </select>
+                          <span className='relative block'>
+                            <select
+                              aria-label={l + ' starting teacher'}
+                              className='min-h-11 w-full appearance-none rounded-xl border border-slate-200 bg-white px-4 pr-11 text-sm text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500'
+                              value={v.anchorPerson}
+                              onChange={(e) =>
+                                change(n, { anchorPerson: e.target.value })
+                              }
+                            >
+                              <option value=''>Starts with</option>
+                              {[v.first, v.second].filter(Boolean).map((id) => (
+                                <option key={id} value={id}>
+                                  {teachers.find((p) => p.id === id)?.name}
+                                </option>
+                              ))}
+                            </select>
+                            <SelectChevron />
+                          </span>
                         </div>
                       )}
                     </div>
                   </div>
                 );
               })}
-            </div>
           </div>
         )}
         <div className='mt-6 flex flex-wrap items-center gap-3'>
@@ -525,7 +556,17 @@ export default function SettingsPage() {
         {message && <p className='mt-4 text-sm text-emerald-600'>{message}</p>}
         {error && <p className='mt-4 text-sm text-rose-600'>{error}</p>}
       </section>
-      <section className='rounded-2xl border border-slate-200/70 bg-white/90 p-6 shadow-sm backdrop-blur sm:p-8'>
+      <section className='rounded-2xl border border-slate-200/70 bg-white/90 p-4 shadow-sm backdrop-blur sm:p-6'>
+        <h2 className='text-2xl font-semibold text-slate-900'>Substitutes</h2>
+        <p className='mt-2 text-sm text-slate-600'>Add people who can cover an individual morning or afternoon assignment.</p>
+        <form className='mt-4 grid gap-2' onSubmit={addSubstitute}>
+          <label className='text-sm font-medium text-slate-700'>Name
+            <input className='mt-2 min-h-11 w-full rounded-xl border border-slate-200 px-4 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500' value={substituteName} onChange={(event) => setSubstituteName(event.target.value)} placeholder='Substitute name' />
+          </label>
+          <button className='min-h-11 w-full rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-700 disabled:opacity-50' type='submit' disabled={!substituteName.trim() || addingSubstitute}>{addingSubstitute ? 'Adding...' : 'Add substitute'}</button>
+        </form>
+      </section>
+      <section className='rounded-2xl border border-slate-200/70 bg-white/90 p-4 shadow-sm backdrop-blur'>
         <h2 className='text-2xl font-semibold text-slate-900'>
           Closed day imports
         </h2>

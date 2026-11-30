@@ -20,4 +20,6 @@ body {
       #e2e8f0 100%
     );
   color: var(--foreground);
+  overflow-x: hidden;
 }
+

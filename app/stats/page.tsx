@@ -96,7 +96,7 @@ export default function StatsPage() {
       : null;
 
   return (
-    <section className="rounded-2xl border border-slate-200/70 bg-white/90 p-6 shadow-sm backdrop-blur sm:p-8">
+    <section className="rounded-2xl border border-slate-200/70 bg-white/90 p-4 shadow-sm backdrop-blur">
       <p className="text-xs font-semibold uppercase tracking-[0.25em] text-slate-500">
         Stats
       </p>
@@ -107,11 +107,11 @@ export default function StatsPage() {
         Monthly trip counts per person.
       </p>
 
-      <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mt-6 flex flex-col gap-3">
         <label className="flex flex-col gap-2 text-sm font-medium text-slate-700">
           Month
           <input
-            className="w-full max-w-xs rounded-full border border-slate-200 bg-white px-4 py-2 text-sm text-slate-800 shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300/70 focus-visible:ring-offset-2 focus-visible:ring-offset-white"
+            className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-4 text-sm text-slate-800 shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300/70 focus-visible:ring-offset-2 focus-visible:ring-offset-white"
             type="month"
             value={monthValue}
             onChange={(event) => setMonthValue(event.target.value)}
@@ -140,27 +140,19 @@ export default function StatsPage() {
         </div>
       )}
 
-      <div className="mt-6 overflow-x-auto">
-        <table className="w-full min-w-[360px] border-collapse text-sm">
-          <thead>
-            <tr className="border-b border-slate-200 text-left text-xs uppercase tracking-[0.2em] text-slate-500">
-              <th className="py-2 pr-2">Person</th>
-              <th className="py-2 pr-2">Type</th>
-              <th className="py-2 text-right">Trips</th>
-            </tr>
-          </thead>
-          <tbody>
-            {people.map((person) => (
-              <tr key={person.id} className="border-b border-slate-100">
-                <td className="py-3 pr-2 text-slate-700">{person.name}</td>
-                <td className="py-3 pr-2 text-slate-500">{person.type}</td>
-                <td className="py-3 text-right text-slate-700">
-                  {counts.get(person.id) ?? 0}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div className="mt-6 grid gap-2">
+        {people.map((person) => (
+          <div key={person.id} className="flex min-h-14 items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4">
+            <div className="min-w-0">
+              <p className="truncate font-medium text-slate-800">{person.name}</p>
+              <p className="mt-0.5 text-xs capitalize text-slate-500">{person.type}</p>
+            </div>
+            <div className="shrink-0 text-right">
+              <p className="text-lg font-semibold text-slate-800">{counts.get(person.id) ?? 0}</p>
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Trips</p>
+            </div>
+          </div>
+        ))}
       </div>
 
       <div className="mt-4 text-sm text-slate-600">

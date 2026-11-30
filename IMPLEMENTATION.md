@@ -189,19 +189,21 @@ Acceptance:
 
 ---
 
-## Phase 6 – Polish ✅ (completed)
+## Phase 6 – Mobile-first calendar redesign ✅ (completed)
 
 Tasks:
 
-- Improve mobile layout
-- Loading states
-- Empty states
-- Minor UI cleanup
+- Display the complete Monday-first month grid at every viewport size.
+- Select an open day and edit Morning or Afternoon in an inline focused picker.
+- Show stable, first-name-initial assignment badges, with visibly distinct empty slots.
+- Use fixed bottom navigation and a centered mobile application frame on wide screens.
+- Move substitute creation to Settings and retain responsive, full-width Settings controls.
 
 Acceptance:
 
-- Comfortable to use on phone
-- No visual glitches
+- Calendar assignments can be scanned and edited comfortably on a phone.
+- Closed days and weekends remain non-editable.
+- No horizontal page scrolling at narrow mobile widths.
 
 ---
 
